@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Respekt-Meter</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #f5f5f0; font-family: system-ui, -apple-system, sans-serif; min-height: 100vh; display: flex; align-items: flex-start; justify-content: center; padding: 2rem 1rem; }
+  #game { background: white; border-radius: 20px; padding: 2rem 1.5rem; max-width: 600px; width: 100%; box-shadow: 0 4px 24px rgba(0,0,0,0.08); }
+  h1 { font-size: 22px; font-weight: 700; color: #1a1a1a; margin-bottom: 1.5rem; text-align: center; }
+  #meter-wrap { background: #f7f7f2; border-radius: 14px; padding: 1.25rem 1.5rem; margin-bottom: 1.2rem; border: 1px solid #e8e8e0; }
+  #meter-header { font-size: 18px; font-weight: 600; color: #1a1a1a; margin-bottom: 12px; }
+  #bar-bg { background: #e0e0d8; border-radius: 99px; height: 16px; overflow: hidden; }
+  #bar-fill { height: 100%; border-radius: 99px; width: 50%; background: #1D9E75; transition: width 0.5s ease, background 0.4s ease; }
+  #meter-num { text-align: right; font-size: 14px; color: #666; margin-top: 5px; }
+  #progress { font-size: 13px; color: #888; margin-bottom: 1rem; }
+  #sit-box { background: white; border: 1px solid #e8e8e0; border-radius: 14px; padding: 1.2rem 1.4rem; margin-bottom: 1rem; }
+  #sit-label { font-size: 12px; color: #888; margin-bottom: 5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+  #sit-text { font-size: 16px; font-weight: 600; color: #1a1a1a; line-height: 1.5; }
+  .opt { width: 100%; text-align: left; background: white; border: 1.5px solid #ddd; border-radius: 11px; padding: 12px 15px; margin-bottom: 9px; cursor: pointer; font-family: inherit; font-size: 15px; color: #1a1a1a; display: flex; gap: 10px; align-items: flex-start; transition: background 0.1s, transform 0.1s, border-color 0.1s; }
+  .opt:hover:not(:disabled) { background: #f7f7f2; border-color: #bbb; transform: translateY(-1px); }
+  .opt:disabled { cursor: default; }
+  .opt-l { font-weight: 700; flex-shrink: 0; }
+  .fb { border-radius: 10px; padding: 11px 14px; margin-bottom: 9px; font-size: 14px; font-weight: 500; display: flex; gap: 9px; animation: fi 0.3s ease; }
+  @keyframes fi { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; } }
+  .fb-g { background: #EAF3DE; color: #27500A; border: 1px solid #C0DD97; }
+  .fb-b { background: #FCEBEB; color: #791F1F; border: 1px solid #F7C1C1; }
+  .fb-m { background: #FAEEDA; color: #633806; border: 1px solid #FAC775; }
+  #next-btn { width: 100%; padding: 14px; border-radius: 11px; background: #1D9E75; color: white; font-family: inherit; font-size: 16px; font-weight: 700; border: none; cursor: pointer; margin-top: 4px; display: none; transition: background 0.15s; }
+  #next-btn:hover { background: #0F6E56; }
+  #result { display: none; text-align: center; padding: 2rem 0 1rem; }
+  #r-icon { font-size: 56px; margin-bottom: 8px; }
+  #r-pts { font-size: 52px; font-weight: 700; color: #1D9E75; }
+  #r-sub { font-size: 13px; color: #888; margin-bottom: 12px; }
+  #r-title { font-size: 22px; font-weight: 700; color: #1a1a1a; margin-bottom: 8px; }
+  #r-msg { font-size: 15px; color: #555; margin-bottom: 1.5rem; line-height: 1.5; }
+  #restart { padding: 13px 28px; border-radius: 11px; background: #1D9E75; color: white; font-family: inherit; font-size: 15px; font-weight: 700; border: none; cursor: pointer; transition: background 0.15s; }
+  #restart:hover { background: #0F6E56; }
+  .opt-good { background: #EAF3DE !important; border-color: #C0DD97 !important; }
+  .opt-bad { background: #FCEBEB !important; border-color: #F7C1C1 !important; }
+  .opt-mid { background: #FAEEDA !important; border-color: #FAC775 !important; }
+</style>
+</head>
+<body>
+<div id="game">
+  <h1>🎮 Respekt-Meter</h1>
+  <div id="meter-wrap">
+    <div id="meter-header">Respekt-Meter: <span id="micon">😊</span></div>
+    <div id="bar-bg"><div id="bar-fill"></div></div>
+    <div id="meter-num">5 / 10</div>
+  </div>
+  <div id="progress"></div>
+  <div id="game-area">
+    <div id="sit-box">
+      <div id="sit-label"></div>
+      <div id="sit-text"></div>
+    </div>
+    <div id="opts"></div>
+    <div id="fbs"></div>
+    <button id="next-btn"></button>
+  </div>
+  <div id="result">
+    <div id="r-icon"></div>
+    <div id="r-pts"></div>
+    <div id="r-sub">von 10 möglichen Punkten</div>
+    <div id="r-title"></div>
+    <div id="r-msg"></div>
+    <button id="restart">Nochmal spielen</button>
+  </div>
+</div>
+<script>
+var situations = [
+  { text: "Dein Vater spricht mit dir, während du auf deinem Tablet spielst.", options: [
+    { l: "A", t: "Ich spiele weiter und höre nicht zu.", f: "Das wirkt respektlos.", p: -2, c: "bad" },
+    { l: "B", t: "Ich sage: \"Einen Moment bitte\", lege das Tablet weg und höre zu.", f: "Sehr gut! Du hörst zu und zeigst Respekt.", p: 2, c: "good" },
+    { l: "C", t: "Ich sage genervt: \"Was ist denn?\"", f: "Das klingt unfreundlich.", p: -1, c: "mid" }
+  ]},
+  { text: "Deine Mutter bittet dich, beim Aufräumen zu helfen.", options: [
+    { l: "A", t: "Ich sage: \"Ich habe keine Lust.\"", f: "Das hilft nicht und ist nicht respektvoll.", p: -2, c: "bad" },
+    { l: "B", t: "Ich helfe ihr beim Aufräumen.", f: "Super! Helfen zeigt Respekt und Verantwortung.", p: 2, c: "good" },
+    { l: "C", t: "Ich gehe einfach in mein Zimmer.", f: "Dann muss sie alles alleine machen.", p: -2, c: "bad" }
+  ]},
+  { text: "Du spielst ein Spiel und deine Eltern sagen, dass es Zeit ist aufzuhören.", options: [
+    { l: "A", t: "Ich schreie: \"Nein! Noch eine Runde!\"", f: "Schreien zeigt keinen Respekt.", p: -2, c: "bad" },
+    { l: "B", t: "Ich speichere das Spiel und höre auf.", f: "Sehr gut! Du respektierst ihre Entscheidung.", p: 2, c: "good" },
+    { l: "C", t: "Ich spiele heimlich weiter.", f: "Das ist nicht ehrlich.", p: -1, c: "mid" }
+  ]},
+  { text: "Du bist wütend auf deine Eltern.", options: [
+    { l: "A", t: "Ich schreie sie an.", f: "Das verletzt andere.", p: -2, c: "bad" },
+    { l: "B", t: "Ich versuche ruhig zu bleiben und spreche respektvoll.", f: "Sehr gut! Auch wenn man wütend ist, kann man respektvoll bleiben.", p: 2, c: "good" },
+    { l: "C", t: "Ich knalle die Tür zu.", f: "Das zeigt Ärger, aber keinen Respekt.", p: -1, c: "mid" }
+  ]},
+  { text: "Dein Vater bittet dich, etwas für ihn zu holen.", options: [
+    { l: "A", t: "Ich bringe es ihm.", f: "Sehr nett! Das ist eine Form von Respekt.", p: 2, c: "good" },
+    { l: "B", t: "Ich sage: \"Hol es dir selbst.\"", f: "Das klingt unfreundlich.", p: -2, c: "bad" },
+    { l: "C", t: "Ich ignoriere ihn.", f: "Ignorieren ist respektlos.", p: -2, c: "bad" }
+  ]}
+];
+var cur = 0, score = 5, done = false;
+
+function clamp(v) { return Math.max(0, Math.min(10, v)); }
+function icon(s) { return s >= 8 ? "😄" : s >= 5 ? "😊" : s >= 3 ? "😐" : "😟"; }
+function barColor(s) { return s >= 8 ? "#1D9E75" : s >= 4 ? "#EF9F27" : "#E24B4A"; }
+
+function updateMeter() {
+  var pct = clamp(score) / 10 * 100;
+  document.getElementById("bar-fill").style.width = pct + "%";
+  document.getElementById("bar-fill").style.background = barColor(score);
+  document.getElementById("micon").textContent = icon(score);
+  document.getElementById("meter-num").textContent = score + " / 10";
+}
+
+function render() {
+  var s = situations[cur];
+  document.getElementById("sit-label").textContent = "Situation " + (cur + 1);
+  document.getElementById("sit-text").textContent = s.text;
+  document.getElementById("progress").textContent = "Situation " + (cur + 1) + " von " + situations.length;
+  document.getElementById("fbs").innerHTML = "";
+  document.getElementById("next-btn").style.display = "none";
+  done = false;
+  var od = document.getElementById("opts");
+  od.innerHTML = "";
+  s.options.forEach(function(opt, i) {
+    var b = document.createElement("button");
+    b.className = "opt";
+    b.innerHTML = "<span class='opt-l'>" + opt.l + ")</span><span>" + opt.t + "</span>";
+    b.onclick = function() { pick(i); };
+    od.appendChild(b);
+  });
+}
+
+function pick(idx) {
+  if (done) return;
+  done = true;
+  var opt = situations[cur].options[idx];
+  score = clamp(score + opt.p);
+  updateMeter();
+  var btns = document.querySelectorAll(".opt");
+  btns.forEach(function(b, i) {
+    b.disabled = true;
+    if (i === idx) {
+      b.classList.add(opt.c === "good" ? "opt-good" : opt.c === "bad" ? "opt-bad" : "opt-mid");
+    }
+  });
+  var fb = document.createElement("div");
+  fb.className = "fb " + (opt.c === "good" ? "fb-g" : opt.c === "bad" ? "fb-b" : "fb-m");
+  var sign = opt.p > 0 ? "+" : "";
+  fb.innerHTML = "<span>" + (opt.c === "good" ? "✔" : opt.c === "bad" ? "✘" : "~") + "</span><span>" + opt.f + " <strong>Respekt-Meter: " + sign + opt.p + "</strong></span>";
+  document.getElementById("fbs").appendChild(fb);
+  var nb = document.getElementById("next-btn");
+  nb.style.display = "block";
+  nb.textContent = cur === situations.length - 1 ? "Ergebnis sehen" : "Weiter →";
+}
+
+document.getElementById("next-btn").onclick = function() {
+  cur++;
+  if (cur >= situations.length) showResult();
+  else render();
+};
+
+document.getElementById("restart").onclick = function() {
+  cur = 0; score = 5; done = false;
+  document.getElementById("result").style.display = "none";
+  document.getElementById("game-area").style.display = "block";
+  document.getElementById("progress").style.display = "block";
+  updateMeter();
+  render();
+};
+
+function showResult() {
+  document.getElementById("game-area").style.display = "none";
+  document.getElementById("progress").style.display = "none";
+  document.getElementById("result").style.display = "block";
+  document.getElementById("r-pts").textContent = score;
+  var e, t, m;
+  if (score >= 8) { e = "⭐"; t = "Du bist ein Respekt-Champion!"; m = "Sehr gut! Du weißt genau, wie man Eltern respektiert."; }
+  else if (score >= 4) { e = "👍"; t = "Gut gemacht!"; m = "Du weißt schon viel über Respekt. Weiter üben!"; }
+  else { e = "💡"; t = "Noch üben!"; m = "Überlege: Wie kann man Eltern mehr Respekt zeigen?"; }
+  document.getElementById("r-icon").textContent = e;
+  document.getElementById("r-title").textContent = t;
+  document.getElementById("r-msg").textContent = m;
+}
+
+updateMeter();
+render();
+</script>
+</body>
+</html>
